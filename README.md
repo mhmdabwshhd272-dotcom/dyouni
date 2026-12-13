@@ -199,7 +199,7 @@ cd SmartDebtManager
 
 ### البناء
 
-> إن لم يكن مجلد `gradle/wrapper` يحتوي على `gradle-wrapper.jar`، فافتح المشروع في Android Studio (سيُنشئه تلقائياً) أو نفّذ `gradle wrapper` إن كان Gradle مثبتاً.
+> المشروع يتضمن `gradle/wrapper/gradle-wrapper.jar` و`gradlew`، لذا لا حاجة لتوليدهما. يتطلب JDK 17 وAndroid SDK.
 
 ```bash
 ./gradlew assembleDebug
@@ -262,9 +262,10 @@ cd SmartDebtManager
 - [x] تذكيرات يومية للديون المتأخرة (WorkManager)
 - [x] دعم العربية والإنجليزية وRTL
 - [x] الوضع الداكن والفاتح
+- [x] قفل التطبيق برمز PIN (4 أرقام) وفتح بالبصمة
+- [x] Gradle wrapper جاهز + بناء تلقائي عبر GitHub Actions
 
 ### غير منفذ بعد
-- [ ] قفل التطبيق بـ PIN أو البصمة
 - [ ] تصدير Excel وCSV
 - [ ] نسخ احتياطي على Google Drive
 - [ ] مستخدمون متعددون وصلاحيات
@@ -275,7 +276,7 @@ cd SmartDebtManager
 - [ ] اختبارات واجهة (UI tests)
 - [ ] التحقق من البناء على جهاز فعلي
 
-> **ملاحظة مهمة:** لم يُبنَ المشروع بعد في بيئة التطوير التي أُنشئ فيها، لأنها لا تحتوي على JDK أو Android SDK. يجب فتحه في Android Studio أولاً لتنزيل الـ wrapper ومعالجة أي أخطاء ترجمة محتملة.
+> **ملاحظة:** يحتوي المشروع على Gradle wrapper كامل، ويمكن بناؤه مباشرة بـ `./gradlew assembleDebug` (يتطلب JDK 17 وAndroid SDK). يوجد أيضاً سير عمل GitHub Actions يبني التطبيق ويختبره تلقائياً عند كل دفع، ويمكن تنزيل الـ APK من تبويب Actions.
 
 
 ## لقطات الشاشة

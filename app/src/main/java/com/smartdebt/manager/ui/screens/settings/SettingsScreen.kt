@@ -4,8 +4,10 @@ import android.net.Uri
 import android.os.Process
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -14,10 +16,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartdebt.manager.security.LockManager
 import com.smartdebt.manager.utils.backup.BackupManager
 import com.smartdebt.manager.utils.pdf.shareFile
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,9 +36,16 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val backupManager: BackupManager
+    private val backupManager: BackupManager,
+    private val lockManager: LockManager
 ) : ViewModel() {
-    private val _state = MutableStateFlow(SettingsUiState())
+
+    private val _state = MutableStateFlow(
+        SettingsUiState(
+            pinSet = lockManager.isPinSet(),
+            biometricEnabled = lockManager.biometricEnabled
+        )
+    )
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
     fun createBackup() {
@@ -69,6 +81,32 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setPin(pin: String) {
+        lockManager.setPin(pin)
+        _state.update { it.copy(pinSet = true, message = "تم تفعيل قفل التطبيق") }
+    }
+
+    fun verifyPin(pin: String): Boolean = lockManager.verifyPin(pin)
+
+    fun changePin(newPin: String) {
+        lockManager.setPin(newPin)
+        _state.update { it.copy(message = "تم تغيير رمز الدخول") }
+    }
+
+    fun removePin() {
+        lockManager.clearPin()
+        _state.update {
+            it.copy(pinSet = false, biometricEnabled = false, message = "تم إزالة قفل التطبيق")
+        }
+    }
+
+    fun setBiometric(enabled: Boolean) {
+        lockManager.biometricEnabled = enabled
+        _state.update { it.copy(biometricEnabled = enabled) }
+    }
+
+    fun showMessage(message: String) = _state.update { it.copy(message = message) }
+
     fun consumeMessage() = _state.update { it.copy(message = null, backupFile = null) }
 }
 
@@ -76,8 +114,12 @@ data class SettingsUiState(
     val loading: Boolean = false,
     val message: String? = null,
     val backupFile: File? = null,
-    val restoreDone: Boolean = false
+    val restoreDone: Boolean = false,
+    val pinSet: Boolean = false,
+    val biometricEnabled: Boolean = false
 )
+
+private enum class PinDialog { SET, CHANGE, REMOVE }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,6 +129,13 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
+    var dialog by remember { mutableStateOf<PinDialog?>(null) }
+
+    val biometricAvailable = remember {
+        BiometricManager.from(context).canAuthenticate(
+            BiometricManager.Authenticators.BIOMETRIC_WEAK
+        ) == BiometricManager.BIOMETRIC_SUCCESS
+    }
 
     val restoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -107,17 +156,32 @@ fun SettingsScreen(
         }
     }
 
+    dialog?.let { mode ->
+        PinDialogContent(
+            mode = mode,
+            onDismiss = { dialog = null },
+            onVerify = viewModel::verifyPin,
+            onSetPin = { pin ->
+                if (mode == PinDialog.CHANGE) viewModel.changePin(pin) else viewModel.setPin(pin)
+                dialog = null
+            },
+            onRemove = {
+                viewModel.removePin()
+                dialog = null
+            },
+            onError = viewModel::showMessage
+        )
+    }
+
     if (state.restoreDone) {
         AlertDialog(
             onDismissRequest = { },
             title = { Text("تمت الاستعادة بنجاح") },
-            text = {
-                Text("تم استبدال قاعدة البيانات. يجب إعادة تشغيل التطبيق الآن لتحميل البيانات المستعادة.")
-            },
+            text = { Text("تم استبدال قاعدة البيانات. يجب إعادة تشغيل التطبيق الآن لتحميل البيانات المستعادة.") },
             confirmButton = {
-                TextButton(onClick = {
-                    Process.killProcess(Process.myPid())
-                }) { Text("إغلاق التطبيق") }
+                TextButton(onClick = { Process.killProcess(Process.myPid()) }) {
+                    Text("إغلاق التطبيق")
+                }
             }
         )
     }
@@ -135,10 +199,9 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
         if (state.loading) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentAlignment = Alignment.Center
-            ) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
             return@Scaffold
         }
 
@@ -150,7 +213,84 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            SectionTitle("النسخ الاحتياطي والأمان")
+            SectionTitle("قفل التطبيق والأمان")
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Lock, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("قفل التطبيق", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                if (state.pinSet) "مفعّل — يُطلب الرمز عند فتح التطبيق"
+                                else "غير مفعّل",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (state.pinSet) {
+                            Icon(
+                                Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    if (!state.pinSet) {
+                        Button(
+                            onClick = { dialog = PinDialog.SET },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Filled.Password, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("تعيين رمز PIN (4 أرقام)")
+                        }
+                    } else {
+                        Divider()
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Fingerprint, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("فتح بالبصمة", style = MaterialTheme.typography.bodyLarge)
+                                if (!biometricAvailable) {
+                                    Text(
+                                        "البصمة غير متاحة على هذا الجهاز",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = state.biometricEnabled,
+                                onCheckedChange = viewModel::setBiometric,
+                                enabled = biometricAvailable
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { dialog = PinDialog.CHANGE },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("تغيير الرمز") }
+                            OutlinedButton(
+                                onClick = { dialog = PinDialog.REMOVE },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error
+                                )
+                            ) { Text("إزالة القفل") }
+                        }
+                    }
+                }
+            }
+
+            SectionTitle("النسخ الاحتياطي")
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -212,6 +352,110 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun PinDialogContent(
+    mode: PinDialog,
+    onDismiss: () -> Unit,
+    onVerify: (String) -> Boolean,
+    onSetPin: (String) -> Unit,
+    onRemove: () -> Unit,
+    onError: (String) -> Unit
+) {
+    var current by remember { mutableStateOf("") }
+    var newPin by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val title = when (mode) {
+        PinDialog.SET -> "تعيين رمز PIN"
+        PinDialog.CHANGE -> "تغيير رمز PIN"
+        PinDialog.REMOVE -> "إزالة قفل التطبيق"
+    }
+
+    fun validPin(value: String) = value.length == LockManager.PIN_LENGTH
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (mode != PinDialog.SET) {
+                    PinField(
+                        label = "الرمز الحالي",
+                        value = current,
+                        onValueChange = { current = it; error = null }
+                    )
+                }
+                if (mode != PinDialog.REMOVE) {
+                    PinField(
+                        label = "الرمز الجديد",
+                        value = newPin,
+                        onValueChange = { newPin = it; error = null }
+                    )
+                    PinField(
+                        label = "تأكيد الرمز الجديد",
+                        value = confirm,
+                        onValueChange = { confirm = it; error = null }
+                    )
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                when (mode) {
+                    PinDialog.SET -> {
+                        when {
+                            !validPin(newPin) -> error = "الرمز يجب أن يكون 4 أرقام"
+                            newPin != confirm -> error = "الرمز وتأكيده غير متطابقين"
+                            else -> onSetPin(newPin)
+                        }
+                    }
+                    PinDialog.CHANGE -> {
+                        when {
+                            !onVerify(current) -> error = "الرمز الحالي غير صحيح"
+                            !validPin(newPin) -> error = "الرمز الجديد يجب أن يكون 4 أرقام"
+                            newPin != confirm -> error = "الرمز الجديد وتأكيده غير متطابقين"
+                            else -> onSetPin(newPin)
+                        }
+                    }
+                    PinDialog.REMOVE -> {
+                        if (!onVerify(current)) {
+                            error = "الرمز غير صحيح"
+                        } else {
+                            onRemove()
+                        }
+                    }
+                }
+            }) {
+                Text(if (mode == PinDialog.REMOVE) "إزالة" else "حفظ")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("إلغاء") }
+        }
+    )
+}
+
+@Composable
+private fun PinField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { input ->
+            onValueChange(input.filter { it.isDigit() }.take(LockManager.PIN_LENGTH))
+        },
+        label = { Text(label) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
