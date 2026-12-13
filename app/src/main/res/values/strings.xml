@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Smart Debt Manager</string>
+    
+    <!-- Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_customers">Customers</string>
+    <string name="nav_debts">Debts</string>
+    <string name="nav_payments">Payments</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_settings">Settings</string>
+    
+    <!-- Dashboard -->
+    <string name="total_debts">Total Debts</string>
+    <string name="total_collected">Total Collected</string>
+    <string name="total_customers">Total Customers</string>
+    <string name="customers_with_debts">Customers with Debts</string>
+    <string name="todays_payments">Today\'s Payments</string>
+    <string name="todays_debts">Today\'s Debts</string>
+    <string name="recent_transactions">Recent Transactions</string>
+    <string name="quick_actions">Quick Actions</string>
+    
+    <!-- Actions -->
+    <string name="add_debt">Add Debt</string>
+    <string name="add_payment">Record Payment</string>
+    <string name="add_customer">Add Customer</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="search">Search</string>
+    <string name="filter">Filter</string>
+    <string name="export">Export</string>
+    <string name="print">Print</string>
+    <string name="share">Share</string>
+    
+    <!-- Customer -->
+    <string name="customer_name">Customer Name</string>
+    <string name="phone_number">Phone Number</string>
+    <string name="address">Address</string>
+    <string name="notes">Notes</string>
+    <string name="total_debt">Total Debt</string>
+    <string name="total_paid">Total Paid</string>
+    <string name="remaining_balance">Remaining Balance</string>
+    <string name="transaction_history">Transaction History</string>
+    <string name="customer_details">Customer Details</string>
+    <string name="no_customers">No customers yet</string>
+    
+    <!-- Debt -->
+    <string name="debt_amount">Debt Amount</string>
+    <string name="debt_date">Date</string>
+    <string name="due_date">Due Date</string>
+    <string name="description">Description</string>
+    <string name="new_debt">New Debt</string>
+    <string name="debt_added">Debt added successfully</string>
+    
+    <!-- Payment -->
+    <string name="payment_amount">Payment Amount</string>
+    <string name="payment_date">Payment Date</string>
+    <string name="payment_method">Payment Method</string>
+    <string name="payment_cash">Cash</string>
+    <string name="payment_bank_transfer">Bank Transfer</string>
+    <string name="payment_other">Other</string>
+    <string name="new_payment">New Payment</string>
+    <string name="payment_recorded">Payment recorded successfully</string>
+    <string name="overpayment_warning">Payment exceeds remaining debt. Continue?</string>
+    
+    <!-- Receipt -->
+    <string name="receipt">Receipt</string>
+    <string name="receipt_number">Receipt #%s</string>
+    <string name="transaction_type">Transaction Type</string>
+    <string name="previous_balance">Previous Balance</string>
+    <string name="new_balance">New Balance</string>
+    <string name="signature">Signature</string>
+    <string name="pdf_generated">PDF receipt generated</string>
+    <string name="pdf_generation_failed">Failed to generate PDF</string>
+    
+    <!-- Reports -->
+    <string name="all_customers_report">All Customers Report</string>
+    <string name="customer_statement">Customer Statement</string>
+    <string name="payments_report">Payments Report</string>
+    <string name="debts_report">Debts Report</string>
+    <string name="overdue_report">Overdue Report</string>
+    <string name="daily_report">Daily Report</string>
+    <string name="weekly_report">Weekly Report</string>
+    <string name="monthly_report">Monthly Report</string>
+    <string name="yearly_report">Yearly Report</string>
+    <string name="generate_report">Generate Report</string>
+    
+    <!-- Settings -->
+    <string name="business_name">Business Name</string>
+    <string name="business_logo">Business Logo</string>
+    <string name="currency">Currency</string>
+    <string name="language">Language</string>
+    <string name="theme">Theme</string>
+    <string name="light_mode">Light Mode</string>
+    <string name="dark_mode">Dark Mode</string>
+    <string name="system_default">System Default</string>
+    <string name="security">Security</string>
+    <string name="enable_pin">Enable PIN</string>
+    <string name="enable_biometric">Enable Biometric</string>
+    <string name="backup_restore">Backup & Restore</string>
+    <string name="create_backup">Create Backup</string>
+    <string name="restore_backup">Restore Backup</string>
+    <string name="auto_backup">Auto Backup</string>
+    
+    <!-- Notifications -->
+    <string name="overdue_debt_title">Overdue Debt Reminder</string>
+    <string name="overdue_debt_message">%s has an overdue debt of %s</string>
+    <string name="payment_reminder_title">Payment Reminder</string>
+    <string name="payment_reminder_message">Payment due today for %s</string>
+    
+    <!-- Errors -->
+    <string name="error_customer_name_required">Customer name is required</string>
+    <string name="error_amount_required">Amount is required</string>
+    <string name="error_invalid_amount">Invalid amount</string>
+    <string name="error_customer_not_found">Customer not found</string>
+    <string name="error_database">Database error</string>
+    <string name="error_permission_denied">Permission denied</string>
+    
+    <!-- Currency -->
+    <string name="currency_iqd">IQD</string>
+    <string name="currency_format">%s %s</string>
+    
+    <!-- Date Format -->
+    <string name="date_format">dd/MM/yyyy</string>
+    <string name="date_time_format">dd/MM/yyyy hh:mm a</string>
+    
+    <!-- Misc -->
+    <string name="confirm">Confirm</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="ok">OK</string>
+    <string name="loading">Loading…</string>
+    <string name="no_data">No data available</string>
+    <string name="select_customer">Select Customer</string>
+    <string name="select_date">Select Date</string>
+</resources>

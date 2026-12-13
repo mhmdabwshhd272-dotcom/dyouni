@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مدير الديون الذكي</string>
+    
+    <!-- Navigation -->
+    <string name="nav_dashboard">لوحة التحكم</string>
+    <string name="nav_customers">العملاء</string>
+    <string name="nav_debts">الديون</string>
+    <string name="nav_payments">المدفوعات</string>
+    <string name="nav_reports">التقارير</string>
+    <string name="nav_settings">الإعدادات</string>
+    
+    <!-- Dashboard -->
+    <string name="total_debts">إجمالي الديون</string>
+    <string name="total_collected">إجمالي المحصل</string>
+    <string name="total_customers">إجمالي العملاء</string>
+    <string name="customers_with_debts">العملاء ذوي الديون</string>
+    <string name="todays_payments">مدفوعات اليوم</string>
+    <string name="todays_debts">ديون اليوم</string>
+    <string name="recent_transactions">المعاملات الأخيرة</string>
+    <string name="quick_actions">إجراءات سريعة</string>
+    
+    <!-- Actions -->
+    <string name="add_debt">إضافة دين</string>
+    <string name="add_payment">تسجيل دفعة</string>
+    <string name="add_customer">إضافة عميل</string>
+    <string name="edit">تعديل</string>
+    <string name="delete">حذف</string>
+    <string name="save">حفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="search">بحث</string>
+    <string name="filter">تصفية</string>
+    <string name="export">تصدير</string>
+    <string name="print">طباعة</string>
+    <string name="share">مشاركة</string>
+    
+    <!-- Customer -->
+    <string name="customer_name">اسم العميل</string>
+    <string name="phone_number">رقم الهاتف</string>
+    <string name="address">العنوان</string>
+    <string name="notes">ملاحظات</string>
+    <string name="total_debt">إجمالي الدين</string>
+    <string name="total_paid">إجمالي المدفوع</string>
+    <string name="remaining_balance">الرصيد المتبقي</string>
+    <string name="transaction_history">سجل المعاملات</string>
+    <string name="customer_details">تفاصيل العميل</string>
+    <string name="no_customers">لا يوجد عملاء بعد</string>
+    
+    <!-- Debt -->
+    <string name="debt_amount">مبلغ الدين</string>
+    <string name="debt_date">التاريخ</string>
+    <string name="due_date">تاريخ الاستحقاق</string>
+    <string name="description">الوصف</string>
+    <string name="new_debt">دين جديد</string>
+    <string name="debt_added">تمت إضافة الدين بنجاح</string>
+    
+    <!-- Payment -->
+    <string name="payment_amount">مبلغ الدفع</string>
+    <string name="payment_date">تاريخ الدفع</string>
+    <string name="payment_method">طريقة الدفع</string>
+    <string name="payment_cash">نقد</string>
+    <string name="payment_bank_transfer">تحويل بنكي</string>
+    <string name="payment_other">أخرى</string>
+    <string name="new_payment">دفعة جديدة</string>
+    <string name="payment_recorded">تم تسجيل الدفعة بنجاح</string>
+    <string name="overpayment_warning">الدفع يتجاوز الدين المتبقي. هل تريد المتابعة؟</string>
+    
+    <!-- Receipt -->
+    <string name="receipt">إيصال</string>
+    <string name="receipt_number">إيصال رقم %s</string>
+    <string name="transaction_type">نوع المعاملة</string>
+    <string name="previous_balance">الرصيد السابق</string>
+    <string name="new_balance">الرصيد الجديد</string>
+    <string name="signature">التوقيع</string>
+    <string name="pdf_generated">تم إنشاء إيصال PDF</string>
+    <string name="pdf_generation_failed">فشل إنشاء PDF</string>
+    
+    <!-- Reports -->
+    <string name="all_customers_report">تقرير جميع العملاء</string>
+    <string name="customer_statement">كشف حساب العميل</string>
+    <string name="payments_report">تقرير المدفوعات</string>
+    <string name="debts_report">تقرير الديون</string>
+    <string name="overdue_report">تقرير الديون المتأخرة</string>
+    <string name="daily_report">تقرير يومي</string>
+    <string name="weekly_report">تقرير أسبوعي</string>
+    <string name="monthly_report">تقرير شهري</string>
+    <string name="yearly_report">تقرير سنوي</string>
+    <string name="generate_report">إنشاء التقرير</string>
+    
+    <!-- Settings -->
+    <string name="business_name">اسم النشاط التجاري</string>
+    <string name="business_logo">شعار النشاط</string>
+    <string name="currency">العملة</string>
+    <string name="language">اللغة</string>
+    <string name="theme">المظهر</string>
+    <string name="light_mode">الوضع الفاتح</string>
+    <string name="dark_mode">الوضع الداكن</string>
+    <string name="system_default">افتراضي النظام</string>
+    <string name="security">الأمان</string>
+    <string name="enable_pin">تفعيل رمز PIN</string>
+    <string name="enable_biometric">تفعيل البصمة</string>
+    <string name="backup_restore">النسخ الاحتياطي والاستعادة</string>
+    <string name="create_backup">إنشاء نسخة احتياطية</string>
+    <string name="restore_backup">استعادة نسخة احتياطية</string>
+    <string name="auto_backup">النسخ الاحتياطي التلقائي</string>
+    
+    <!-- Notifications -->
+    <string name="overdue_debt_title">تذكير بدين متأخر</string>
+    <string name="overdue_debt_message">%s لديه دين متأخر بقيمة %s</string>
+    <string name="payment_reminder_title">تذكير بالدفع</string>
+    <string name="payment_reminder_message">دفعة مستحقة اليوم لـ %s</string>
+    
+    <!-- Errors -->
+    <string name="error_customer_name_required">اسم العميل مطلوب</string>
+    <string name="error_amount_required">المبلغ مطلوب</string>
+    <string name="error_invalid_amount">مبلغ غير صالح</string>
+    <string name="error_customer_not_found">العميل غير موجود</string>
+    <string name="error_database">خطأ في قاعدة البيانات</string>
+    <string name="error_permission_denied">تم رفض الإذن</string>
+    
+    <!-- Currency -->
+    <string name="currency_iqd">د.ع</string>
+    <string name="currency_format">%s %s</string>
+    
+    <!-- Date Format -->
+    <string name="date_format">dd/MM/yyyy</string>
+    <string name="date_time_format">dd/MM/yyyy hh:mm a</string>
+    
+    <!-- Misc -->
+    <string name="confirm">تأكيد</string>
+    <string name="yes">نعم</string>
+    <string name="no">لا</string>
+    <string name="ok">موافق</string>
+    <string name="loading">جاري التحميل…</string>
+    <string name="no_data">لا توجد بيانات</string>
+    <string name="select_customer">اختر عميل</string>
+    <string name="select_date">اختر التاريخ</string>
+</resources>
