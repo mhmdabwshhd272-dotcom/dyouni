@@ -23,7 +23,9 @@ import java.util.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
-    navController: NavController,
+    onAddCustomer: () -> Unit = {},
+    onAddDebt: () -> Unit = {},
+    onAddPayment: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -37,13 +39,6 @@ fun DashboardScreen(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { /* Navigate to add debt/payment */ }
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = "Add")
-            }
         }
     ) { paddingValues ->
         if (uiState.isLoading) {
@@ -69,6 +64,17 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AssistChip(onClick = onAddDebt, label = { Text(stringResource(R.string.add_debt)) }, modifier = Modifier.weight(1f))
+                        AssistChip(onClick = onAddPayment, label = { Text(stringResource(R.string.add_payment)) }, modifier = Modifier.weight(1f))
+                        AssistChip(onClick = onAddCustomer, label = { Text(stringResource(R.string.add_customer)) }, modifier = Modifier.weight(1f))
+                    }
                 }
                 
                 item {

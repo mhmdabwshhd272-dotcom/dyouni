@@ -1,7 +1,9 @@
 package com.smartdebt.manager.data.repository
 
+import androidx.room.withTransaction
 import com.smartdebt.manager.data.local.dao.CustomerDao
 import com.smartdebt.manager.data.local.dao.TransactionDao
+import com.smartdebt.manager.data.local.database.SmartDebtDatabase
 import com.smartdebt.manager.data.local.entities.*
 import com.smartdebt.manager.domain.model.Customer
 import com.smartdebt.manager.domain.model.Transaction
@@ -11,164 +13,127 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
+class OverpaymentException(val remaining: Long) :
+    Exception("Payment exceeds remaining balance")
+
 @Singleton
 class DebtRepositoryImpl @Inject constructor(
+    private val database: SmartDebtDatabase,
     private val customerDao: CustomerDao,
     private val transactionDao: TransactionDao
 ) : DebtRepository {
-    
-    override fun getAllCustomers(): Flow<List<Customer>> {
-        return customerDao.getAllCustomers().map { entities ->
-            entities.map { it.toCustomer() }
-        }
-    }
-    
-    override fun getCustomerById(customerId: Long): Flow<Customer?> {
-        return customerDao.getCustomerById(customerId).map { it?.toCustomer() }
-    }
-    
-    override fun getCustomersWithBalances(): Flow<List<CustomerBalance>> {
-        return customerDao.getCustomersWithBalances()
-    }
-    
-    override fun getCustomerBalance(customerId: Long): Flow<CustomerBalance?> {
-        return customerDao.getCustomerBalance(customerId)
-    }
-    
-    override fun searchCustomers(query: String): Flow<List<Customer>> {
-        return customerDao.searchCustomers(query).map { entities ->
-            entities.map { it.toCustomer() }
-        }
-    }
-    
+
+    override fun getAllCustomers(): Flow<List<Customer>> =
+        customerDao.getAllCustomers().map { list -> list.map { it.toCustomer() } }
+
+    override fun getCustomerById(customerId: Long): Flow<Customer?> =
+        customerDao.getCustomerById(customerId).map { it?.toCustomer() }
+
+    override fun getCustomersWithBalances(): Flow<List<CustomerBalance>> =
+        customerDao.getCustomersWithBalances()
+
+    override fun getCustomerBalance(customerId: Long): Flow<CustomerBalance?> =
+        customerDao.getCustomerBalance(customerId)
+
+    override fun searchCustomers(query: String): Flow<List<Customer>> =
+        customerDao.searchCustomers(query).map { list -> list.map { it.toCustomer() } }
+
     override suspend fun insertCustomer(customer: Customer): Long {
+        require(customer.name.isNotBlank()) { "Customer name is required" }
+        require(customer.phoneNumber.isNotBlank()) { "Phone number is required" }
         return customerDao.insertCustomer(customer.toEntity())
     }
-    
+
     override suspend fun updateCustomer(customer: Customer) {
+        require(customer.name.isNotBlank()) { "Customer name is required" }
         customerDao.updateCustomer(customer.toEntity())
     }
-    
+
     override suspend fun deleteCustomer(customerId: Long) {
         customerDao.softDeleteCustomer(customerId)
     }
-    
-    override fun getCustomerTransactions(customerId: Long): Flow<List<Transaction>> {
-        return transactionDao.getCustomerTransactions(customerId).map { entities ->
-            entities.map { it.toTransaction() }
-        }
-    }
-    
-    override fun getRecentTransactions(limit: Int): Flow<List<Transaction>> {
-        return transactionDao.getRecentTransactions(limit).map { entities ->
-            entities.map { it.toTransaction() }
-        }
-    }
-    
+
+    override fun getCustomerTransactions(customerId: Long): Flow<List<Transaction>> =
+        transactionDao.getCustomerTransactions(customerId).map { list -> list.map { it.toTransaction() } }
+
+    override fun getRecentTransactions(limit: Int): Flow<List<Transaction>> =
+        transactionDao.getRecentTransactions(limit).map { list -> list.map { it.toTransaction() } }
+
     override suspend fun addDebt(
         customerId: Long,
         amount: Long,
         description: String,
         dueDate: Long?
-    ): Result<Transaction> {
-        return try {
-            val customer = customerDao.getCustomerByIdSync(customerId)
-                ?: return Result.failure(Exception("Customer not found"))
-            
-            if (amount <= 0) return Result.failure(Exception("Invalid amount"))
+    ): Result<Transaction> = runCatching {
+        require(amount > 0) { "Amount must be positive" }
+        database.withTransaction {
+            requireNotNull(customerDao.getCustomerByIdSync(customerId)) { "Customer not found" }
             val previousBalance = transactionDao.getCustomerBalanceSync(customerId)
-            val newBalance = previousBalance + amount
-            
-            val receiptNumber = transactionDao.generateReceiptNumber()
-            
-            val transaction = TransactionEntity(
+            val entity = TransactionEntity(
                 customerId = customerId,
                 transactionType = TransactionType.DEBT,
                 amount = amount,
                 previousBalance = previousBalance,
-                newBalance = newBalance,
+                newBalance = previousBalance + amount,
                 dueDate = dueDate,
                 description = description,
-                receiptNumber = receiptNumber
+                receiptNumber = nextReceiptNumber()
             )
-            
-            val id = transactionDao.insertTransaction(transaction)
-            Result.success(transaction.copy(id = id).toTransaction())
-        } catch (e: Exception) {
-            Result.failure(e)
+            entity.copy(id = transactionDao.insertTransaction(entity)).toTransaction()
         }
     }
-    
+
     override suspend fun addPayment(
         customerId: Long,
         amount: Long,
         paymentMethod: PaymentMethod,
         notes: String,
         allowOverpayment: Boolean
-    ): Result<Transaction> {
-        return try {
-            val customer = customerDao.getCustomerByIdSync(customerId)
-                ?: return Result.failure(Exception("Customer not found"))
-            if (amount <= 0) return Result.failure(Exception("Invalid amount"))
-
+    ): Result<Transaction> = runCatching {
+        require(amount > 0) { "Amount must be positive" }
+        database.withTransaction {
+            requireNotNull(customerDao.getCustomerByIdSync(customerId)) { "Customer not found" }
             val previousBalance = transactionDao.getCustomerBalanceSync(customerId)
             if (amount > previousBalance && !allowOverpayment) {
-                return Result.failure(Exception("Payment exceeds debt"))
+                throw OverpaymentException(previousBalance)
             }
-            val newBalance = previousBalance - amount
-            
-            val receiptNumber = transactionDao.generateReceiptNumber()
-            
-            val transaction = TransactionEntity(
+            val entity = TransactionEntity(
                 customerId = customerId,
                 transactionType = TransactionType.PAYMENT,
                 amount = amount,
                 previousBalance = previousBalance,
-                newBalance = newBalance,
+                newBalance = previousBalance - amount,
                 paymentMethod = paymentMethod,
                 notes = notes,
-                receiptNumber = receiptNumber
+                receiptNumber = nextReceiptNumber()
             )
-            
-            val id = transactionDao.insertTransaction(transaction)
-            Result.success(transaction.copy(id = id).toTransaction())
-        } catch (e: Exception) {
-            Result.failure(e)
+            entity.copy(id = transactionDao.insertTransaction(entity)).toTransaction()
         }
     }
-    
-    override fun getTotalDebts(): Flow<Long> {
-        return transactionDao.getTotalDebts()
-    }
-    
-    override fun getTotalPayments(): Flow<Long> {
-        return transactionDao.getTotalPayments()
-    }
-    
-    override fun getTodayDebts(startOfDay: Long, endOfDay: Long): Flow<Long> {
-        return transactionDao.getTodayDebts(startOfDay, endOfDay)
-    }
-    
-    override fun getTodayPayments(startOfDay: Long, endOfDay: Long): Flow<Long> {
-        return transactionDao.getTodayPayments(startOfDay, endOfDay)
-    }
-    
-    override fun getTotalCustomersCount(): Flow<Int> {
-        return customerDao.getTotalCustomersCount()
-    }
-    
-    override fun getCustomersWithDebtsCount(): Flow<Int> {
-        return customerDao.getCustomersWithDebtsCount()
-    }
-    
-    override fun getOverdueDebts(): Flow<List<Transaction>> {
-        return transactionDao.getOverdueDebts().map { entities ->
-            entities.map { it.toTransaction() }
-        }
+
+    override fun getTotalDebts(): Flow<Long> = transactionDao.getTotalDebts()
+
+    override fun getTotalPayments(): Flow<Long> = transactionDao.getTotalPayments()
+
+    override fun getTodayDebts(startOfDay: Long, endOfDay: Long): Flow<Long> =
+        transactionDao.getTodayDebts(startOfDay, endOfDay)
+
+    override fun getTodayPayments(startOfDay: Long, endOfDay: Long): Flow<Long> =
+        transactionDao.getTodayPayments(startOfDay, endOfDay)
+
+    override fun getTotalCustomersCount(): Flow<Int> = customerDao.getTotalCustomersCount()
+
+    override fun getCustomersWithDebtsCount(): Flow<Int> = customerDao.getCustomersWithDebtsCount()
+
+    override fun getOverdueDebts(): Flow<List<Transaction>> =
+        transactionDao.getOverdueDebts().map { list -> list.map { it.toTransaction() } }
+
+    private suspend fun nextReceiptNumber(): String {
+        val last = transactionDao.getLastReceiptNumber() ?: 0
+        return "R" + (last + 1).toString().padStart(8, '0')
     }
 }
 
-// Extension functions for mapping
 private fun CustomerEntity.toCustomer() = Customer(
     id = id,
     name = name,

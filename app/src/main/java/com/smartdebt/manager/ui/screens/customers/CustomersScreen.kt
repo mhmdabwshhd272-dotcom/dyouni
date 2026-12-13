@@ -13,18 +13,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavController
 import com.smartdebt.manager.R
+import com.smartdebt.manager.data.local.entities.CustomerBalance
 import com.smartdebt.manager.utils.formatCurrency
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomersScreen(
-    navController: NavController,
+    onAddCustomer: () -> Unit = {},
+    onEditCustomer: (Long) -> Unit = {},
     viewModel: CustomersViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var searchQuery by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -33,36 +33,23 @@ fun CustomersScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                actions = {
-                    IconButton(onClick = { /* Search */ }) {
-                        Icon(Icons.Filled.Search, contentDescription = "Search")
-                    }
-                }
+                )
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { /* Navigate to add customer */ }
-            ) {
-                Icon(Icons.Filled.PersonAdd, contentDescription = "Add Customer")
+            FloatingActionButton(onClick = onAddCustomer) {
+                Icon(Icons.Filled.PersonAdd, contentDescription = stringResource(R.string.add_customer))
             }
         }
     ) { paddingValues ->
-        if (uiState.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
+        when {
+            uiState.isLoading -> Box(
+                Modifier.fillMaxSize().padding(paddingValues),
                 contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        } else if (uiState.customers.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
+            ) { CircularProgressIndicator() }
+
+            uiState.customers.isEmpty() -> Box(
+                Modifier.fillMaxSize().padding(paddingValues),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -71,18 +58,16 @@ fun CustomersScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
+
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(paddingValues),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(uiState.customers) { customerBalance ->
+                items(uiState.customers, key = { it.customerId }) { customerBalance ->
                     CustomerCard(
                         customerBalance = customerBalance,
-                        onClick = { /* Navigate to customer details */ }
+                        onClick = { onEditCustomer(customerBalance.customerId) }
                     )
                 }
             }
@@ -92,7 +77,7 @@ fun CustomersScreen(
 
 @Composable
 fun CustomerCard(
-    customerBalance: com.smartdebt.manager.data.local.entities.CustomerBalance,
+    customerBalance: CustomerBalance,
     onClick: () -> Unit
 ) {
     Card(
@@ -100,11 +85,7 @@ fun CustomerCard(
         onClick = onClick,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -122,52 +103,37 @@ fun CustomerCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = formatCurrency(customerBalance.remainingBalance),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = if (customerBalance.remainingBalance > 0) 
-                            MaterialTheme.colorScheme.error 
-                        else 
-                            MaterialTheme.colorScheme.primary
-                    )
-                }
+                Text(
+                    text = formatCurrency(customerBalance.remainingBalance),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (customerBalance.remainingBalance > 0)
+                        MaterialTheme.colorScheme.error
+                    else
+                        MaterialTheme.colorScheme.primary
+                )
             }
-            
+
             Spacer(modifier = Modifier.height(8.dp))
-            Divider()
+            HorizontalDivider()
             Spacer(modifier = Modifier.height(8.dp))
-            
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Text(
                         text = stringResource(R.string.total_debt),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        text = formatCurrency(customerBalance.totalDebt),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Text(formatCurrency(customerBalance.totalDebt), style = MaterialTheme.typography.bodyMedium)
                 }
-                
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = stringResource(R.string.total_paid),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        text = formatCurrency(customerBalance.totalPaid),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Text(formatCurrency(customerBalance.totalPaid), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

@@ -9,14 +9,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.smartdebt.manager.R
-import com.smartdebt.manager.ui.screens.dashboard.DashboardScreen
 import com.smartdebt.manager.ui.screens.customers.CustomersScreen
+import com.smartdebt.manager.ui.screens.dashboard.DashboardScreen
+import com.smartdebt.manager.ui.screens.entry.CustomerFormScreen
+import com.smartdebt.manager.ui.screens.entry.TransactionFormScreen
+import com.smartdebt.manager.ui.screens.entry.TransactionKind
 import com.smartdebt.manager.ui.screens.reports.ReportsScreen
 
 sealed class Screen(val route: String, val titleResId: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
@@ -25,37 +29,36 @@ sealed class Screen(val route: String, val titleResId: Int, val icon: androidx.c
     object Reports : Screen("reports", R.string.nav_reports, Icons.Filled.Assessment)
 }
 
+private const val ROUTE_CUSTOMER_FORM = "customer_form?customerId={customerId}"
+private const val ROUTE_DEBT_FORM = "debt_form"
+private const val ROUTE_PAYMENT_FORM = "payment_form"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-    val items = listOf(
-        Screen.Dashboard,
-        Screen.Customers,
-        Screen.Reports
-    )
+    val tabs = listOf(Screen.Dashboard, Screen.Customers, Screen.Reports)
+    val backStack by navController.currentBackStackEntryAsState()
+    val showBottomBar = tabs.any { t -> backStack?.destination?.hierarchy?.any { it.route == t.route } == true }
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentDestination = navBackStackEntry?.destination
-                
-                items.forEach { screen ->
-                    NavigationBarItem(
-                        icon = { Icon(screen.icon, contentDescription = null) },
-                        label = { Text(stringResource(screen.titleResId)) },
-                        selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
-                        onClick = {
-                            navController.navigate(screen.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            if (showBottomBar) {
+                NavigationBar {
+                    tabs.forEach { screen ->
+                        NavigationBarItem(
+                            icon = { Icon(screen.icon, contentDescription = null) },
+                            label = { Text(stringResource(screen.titleResId)) },
+                            selected = backStack?.destination?.hierarchy?.any { it.route == screen.route } == true,
+                            onClick = {
+                                navController.navigate(screen.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -66,13 +69,43 @@ fun AppNavigation() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Dashboard.route) {
-                DashboardScreen(navController = navController)
+                DashboardScreen(
+                    onAddCustomer = { navController.navigate("customer_form") },
+                    onAddDebt = { navController.navigate(ROUTE_DEBT_FORM) },
+                    onAddPayment = { navController.navigate(ROUTE_PAYMENT_FORM) }
+                )
             }
             composable(Screen.Customers.route) {
-                CustomersScreen(navController = navController)
+                CustomersScreen(
+                    onAddCustomer = { navController.navigate("customer_form") },
+                    onEditCustomer = { id -> navController.navigate("customer_form?customerId=$id") }
+                )
             }
             composable(Screen.Reports.route) {
-                ReportsScreen(navController = navController)
+                ReportsScreen()
+            }
+            composable(
+                "customer_form?customerId={customerId}",
+                arguments = listOf(navArgument("customerId") {
+                    type = NavType.LongType
+                    defaultValue = 0L
+                })
+            ) {
+                CustomerFormScreen(onBack = { navController.popBackStack() })
+            }
+            composable(ROUTE_DEBT_FORM) {
+                TransactionFormScreen(
+                    kind = TransactionKind.DEBT,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
+            }
+            composable(ROUTE_PAYMENT_FORM) {
+                TransactionFormScreen(
+                    kind = TransactionKind.PAYMENT,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() }
+                )
             }
         }
     }

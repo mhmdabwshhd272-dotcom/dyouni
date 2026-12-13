@@ -5,17 +5,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import com.smartdebt.manager.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportsScreen(navController: NavController) {
+fun ReportsScreen() {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -28,94 +27,29 @@ fun ReportsScreen(navController: NavController) {
         }
     ) { paddingValues ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                ReportCard(
-                    title = stringResource(R.string.all_customers_report),
-                    description = "Complete list of all customers and balances",
-                    icon = Icons.Filled.People,
-                    onClick = { /* Generate report */ }
-                )
-            }
-            
-            item {
-                ReportCard(
-                    title = stringResource(R.string.payments_report),
-                    description = "Detailed payments history",
-                    icon = Icons.Filled.Payment,
-                    onClick = { /* Generate report */ }
-                )
-            }
-            
-            item {
-                ReportCard(
-                    title = stringResource(R.string.debts_report),
-                    description = "All debts recorded",
-                    icon = Icons.Filled.Receipt,
-                    onClick = { /* Generate report */ }
-                )
-            }
-            
-            item {
-                ReportCard(
-                    title = stringResource(R.string.overdue_report),
-                    description = "Overdue debts report",
-                    icon = Icons.Filled.Warning,
-                    onClick = { /* Generate report */ }
-                )
-            }
+            item { ReportCard(stringResource(R.string.all_customers_report), Icons.Filled.People) }
+            item { ReportCard(stringResource(R.string.payments_report), Icons.Filled.Payment) }
+            item { ReportCard(stringResource(R.string.debts_report), Icons.Filled.Receipt) }
+            item { ReportCard(stringResource(R.string.overdue_report), Icons.Filled.Warning) }
         }
     }
 }
 
 @Composable
-fun ReportCard(
-    title: String,
-    description: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
+private fun ReportCard(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Card(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            
-            Icon(
-                imageVector = Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
         }
     }
 }

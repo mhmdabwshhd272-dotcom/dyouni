@@ -47,9 +47,10 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDebtRepository(
+        database: SmartDebtDatabase,
         customerDao: CustomerDao,
         transactionDao: TransactionDao
     ): DebtRepository {
-        return DebtRepositoryImpl(customerDao, transactionDao)
+        return DebtRepositoryImpl(database, customerDao, transactionDao)
     }
 }
