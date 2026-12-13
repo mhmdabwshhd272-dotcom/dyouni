@@ -1,5 +1,7 @@
 # Smart Debt Manager - تطبيق إدارة الديون الذكي
 
+[![Android CI](https://github.com/rasoulalfaraj/smart-debt-manager/actions/workflows/android.yml/badge.svg)](https://github.com/rasoulalfaraj/smart-debt-manager/actions/workflows/android.yml)
+
 <div dir="rtl">
 
 ## نظرة عامة
@@ -183,19 +185,23 @@ SmartDebtManager/
 - Android SDK 24+ (Minimum SDK)
 - Target SDK 34
 
-### التثبيت
+### التثبيت السريع (APK)
+
+حمّل أحدث نسخة جاهزة من صفحة [الإصدارات](https://github.com/rasoulalfaraj/smart-debt-manager/releases/latest) وثبّتها على جهاز أندرويد 7.0+.
+
+### البناء من المصدر
 
 1. استنساخ المستودع:
 ```bash
-git clone https://github.com/yourusername/SmartDebtManager.git
-cd SmartDebtManager
+git clone https://github.com/rasoulalfaraj/smart-debt-manager.git
+cd smart-debt-manager
 ```
 
-2. فتح المشروع في Android Studio
+2. فتح المشروع في Android Studio أو البناء مباشرة:
 
-3. انتظر حتى يتم تنزيل التبعيات
-
-4. تشغيل التطبيق على محاكي أو جهاز فعلي
+```bash
+./gradlew assembleDebug
+```
 
 ### البناء
 
@@ -264,6 +270,8 @@ cd SmartDebtManager
 - [x] الوضع الداكن والفاتح
 - [x] قفل التطبيق برمز PIN (4 أرقام) وفتح بالبصمة
 - [x] Gradle wrapper جاهز + بناء تلقائي عبر GitHub Actions
+- [x] بناء ناجح واختبارات وحدة ناجحة (تم التحقق عبر CI)
+- [x] إصدار APK جاهز للتثبيت
 
 ### غير منفذ بعد
 - [ ] تصدير Excel وCSV
@@ -274,7 +282,7 @@ cd SmartDebtManager
 - [ ] رسوم بيانية وتحليلات
 - [ ] إدارة المصروفات والإيرادات
 - [ ] اختبارات واجهة (UI tests)
-- [ ] التحقق من البناء على جهاز فعلي
+- [ ] اختبار التطبيق يدوياً على جهاز فعلي (البناء والاختبارات الآلية ناجحة)
 
 > **ملاحظة:** يحتوي المشروع على Gradle wrapper كامل، ويمكن بناؤه مباشرة بـ `./gradlew assembleDebug` (يتطلب JDK 17 وAndroid SDK). يوجد أيضاً سير عمل GitHub Actions يبني التطبيق ويختبره تلقائياً عند كل دفع، ويمكن تنزيل الـ APK من تبويب Actions.
 
