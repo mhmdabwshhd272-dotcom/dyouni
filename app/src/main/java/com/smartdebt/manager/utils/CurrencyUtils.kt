@@ -1,23 +1,12 @@
 package com.smartdebt.manager.utils
 
-import java.text.NumberFormat
-import java.util.*
+import java.util.Locale
 
-fun formatCurrency(amount: Long): String {
-    val format = NumberFormat.getCurrencyInstance(Locale("ar", "IQ"))
-    format.maximumFractionDigits = 0
-    val formatted = format.format(amount)
-    return "$formatted د.ع"
-}
+/** Formats an IQD amount stored in whole dinars, e.g. 1234567 -> "1,234,567 د.ع" */
+fun formatCurrency(amount: Long): String =
+    String.format(Locale.US, "%,d", amount) + " د.ع"
 
-fun formatCurrency(amount: Double): String {
-    return formatCurrency(amount.toLong())
-}
+fun formatCurrency(amount: Double): String = formatCurrency(amount.toLong())
 
-fun parseCurrency(amount: String): Long {
-    return try {
-        amount.replace("[^0-9]".toRegex(), "").toLong()
-    } catch (e: Exception) {
-        0L
-    }
-}
+fun parseCurrency(amount: String): Long =
+    amount.filter { it.isDigit() }.toLongOrNull() ?: 0L

@@ -80,8 +80,8 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertTransaction(transaction: TransactionEntity): Long
 
-    @Query("UPDATE transactions SET isReversed = 1 WHERE id = :transactionId")
-    suspend fun markReversed(transactionId: Long)
+    @Query("UPDATE transactions SET isReversed = 1, reversedBy = :reversalId WHERE id = :transactionId")
+    suspend fun markReversed(transactionId: Long, reversalId: Long)
 
     @Query("SELECT MAX(CAST(SUBSTR(receiptNumber, 2) AS INTEGER)) FROM transactions WHERE receiptNumber LIKE 'R%'")
     suspend fun getLastReceiptNumber(): Int?

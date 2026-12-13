@@ -5,62 +5,51 @@ import androidx.lifecycle.viewModelScope
 import com.smartdebt.manager.data.local.entities.CustomerBalance
 import com.smartdebt.manager.domain.repository.DebtRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 @HiltViewModel
 class CustomersViewModel @Inject constructor(
     private val repository: DebtRepository
 ) : ViewModel() {
-    
-    private val _uiState = MutableStateFlow(CustomersUiState())
-    val uiState: StateFlow<CustomersUiState> = _uiState.asStateFlow()
-    
-    init {
-        loadCustomers()
-    }
-    
-    private fun loadCustomers() {
-        viewModelScope.launch {
-            repository.getCustomersWithBalances()
-                .catch { error ->
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        error = error.message
-                    )
-                }
-                .collect { customers ->
-                    _uiState.value = CustomersUiState(
-                        customers = customers,
-                        isLoading = false
-                    )
-                }
-        }
-    }
-    
-    fun searchCustomers(query: String) {
-        viewModelScope.launch {
-            if (query.isBlank()) {
-                loadCustomers()
-            } else {
-                repository.searchCustomers(query)
-                    .catch { error ->
-                        _uiState.value = _uiState.value.copy(error = error.message)
-                    }
-                    .collect { customers ->
-                        // Map to CustomerBalance - simplified version
-                        _uiState.value = _uiState.value.copy(
-                            isLoading = false
-                        )
-                    }
+
+    private val query = MutableStateFlow("")
+
+    val uiState: StateFlow<CustomersUiState> = combine(
+        repository.getCustomersWithBalances(),
+        query
+    ) { customers, search ->
+        val filtered = if (search.isBlank()) {
+            customers
+        } else {
+            customers.filter {
+                it.customerName.contains(search, ignoreCase = true) ||
+                    it.phoneNumber.contains(search, ignoreCase = true)
             }
         }
+        CustomersUiState(customers = filtered, query = search, isLoading = false)
+    }.catch { error ->
+        emit(CustomersUiState(isLoading = false, error = error.message))
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = CustomersUiState()
+    )
+
+    fun onQueryChange(value: String) {
+        query.value = value
     }
 }
 
 data class CustomersUiState(
     val customers: List<CustomerBalance> = emptyList(),
+    val query: String = "",
     val isLoading: Boolean = true,
     val error: String? = null
 )

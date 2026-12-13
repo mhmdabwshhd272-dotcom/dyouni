@@ -97,6 +97,7 @@ fun ReportsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReportCard(type: ReportType, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: (ReportType) -> Unit) {
     Card(modifier = Modifier.fillMaxWidth(), onClick = { onClick(type) }) {

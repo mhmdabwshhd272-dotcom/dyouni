@@ -78,12 +78,14 @@ interface CustomerDao {
     fun getTotalCustomersCount(): Flow<Int>
     
     @Query("""
-        SELECT COUNT(DISTINCT c.id) FROM customers c
-        INNER JOIN transactions t ON c.id = t.customerId
-        WHERE c.isDeleted = 0 AND t.isReversed = 0
-        GROUP BY c.id
-        HAVING SUM(CASE WHEN t.transactionType = 'DEBT' THEN t.amount ELSE 0 END) > 
-               SUM(CASE WHEN t.transactionType = 'PAYMENT' THEN t.amount ELSE 0 END)
+        SELECT COUNT(*) FROM (
+            SELECT c.id FROM customers c
+            INNER JOIN transactions t ON c.id = t.customerId AND t.isReversed = 0
+            WHERE c.isDeleted = 0
+            GROUP BY c.id
+            HAVING SUM(CASE WHEN t.transactionType = 'DEBT' THEN t.amount ELSE 0 END) >
+                   SUM(CASE WHEN t.transactionType = 'PAYMENT' THEN t.amount ELSE 0 END)
+        )
     """)
     fun getCustomersWithDebtsCount(): Flow<Int>
 }

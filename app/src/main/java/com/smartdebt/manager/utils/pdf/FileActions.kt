@@ -22,9 +22,13 @@ import java.io.FileOutputStream
 import java.io.IOException
 
 fun shareReceipt(context: Context, file: File, targetPackage: String? = null) {
+    shareFile(context, file, "application/pdf", targetPackage)
+}
+
+fun shareFile(context: Context, file: File, mimeType: String, targetPackage: String? = null) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     val send = Intent(Intent.ACTION_SEND).apply {
-        type = "application/pdf"
+        type = mimeType
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

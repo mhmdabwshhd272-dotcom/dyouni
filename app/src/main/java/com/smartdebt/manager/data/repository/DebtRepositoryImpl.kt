@@ -62,6 +62,44 @@ class DebtRepositoryImpl @Inject constructor(
     override suspend fun getTransaction(transactionId: Long): Transaction? =
         transactionDao.getTransactionById(transactionId)?.toTransaction()
 
+    override suspend fun revertTransaction(
+        transactionId: Long,
+        reason: String
+    ): Result<Transaction> = runCatching {
+        database.withTransaction {
+            val original = transactionDao.getTransactionById(transactionId)
+                ?: error("Transaction not found")
+            require(
+                original.transactionType == TransactionType.DEBT ||
+                    original.transactionType == TransactionType.PAYMENT
+            ) { "Only debt or payment transactions can be reverted" }
+            require(!original.isReversed) { "Transaction is already reversed" }
+
+            val previousBalance = transactionDao.getCustomerBalanceSync(original.customerId)
+            val delta = if (original.transactionType == TransactionType.DEBT) {
+                -original.amount
+            } else {
+                original.amount
+            }
+            val reversal = TransactionEntity(
+                customerId = original.customerId,
+                transactionType = TransactionType.REVERSAL,
+                amount = original.amount,
+                previousBalance = previousBalance,
+                newBalance = previousBalance + delta,
+                description = buildString {
+                    append("عكس الإيصال ${original.receiptNumber}")
+                    if (reason.isNotBlank()) append(": $reason")
+                },
+                receiptNumber = nextReceiptNumber(),
+                notes = "reversal_of=$transactionId"
+            )
+            val reversalId = transactionDao.insertTransaction(reversal)
+            transactionDao.markReversed(transactionId, reversalId)
+            reversal.copy(id = reversalId).toTransaction()
+        }
+    }
+
     override suspend fun addDebt(
         customerId: Long,
         amount: Long,

@@ -1,6 +1,7 @@
 package com.smartdebt.manager.ui.screens.settings
 
 import android.net.Uri
+import android.os.Process
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -18,7 +19,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.smartdebt.manager.utils.backup.BackupManager
-import com.smartdebt.manager.utils.pdf.shareReceipt
+import com.smartdebt.manager.utils.pdf.shareFile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,8 +40,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(loading = true, message = null) }
             runCatching { backupManager.createBackup() }
-                .onSuccess { file -> _state.update { it.copy(loading = false, backupFile = file, message = "تم إنشاء النسخة الاحتياطية بنجاح") } }
-                .onFailure { e -> _state.update { it.copy(loading = false, message = "فشل النسخ: ${e.message}") } }
+                .onSuccess { file ->
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            backupFile = file,
+                            message = "تم إنشاء النسخة الاحتياطية بنجاح"
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loading = false, message = "فشل النسخ: ${e.message}") }
+                }
         }
     }
 
@@ -51,7 +62,8 @@ class SettingsViewModel @Inject constructor(
             _state.update {
                 it.copy(
                     loading = false,
-                    message = if (success) "تمت الاستعادة بنجاح. يرجى إعادة تشغيل التطبيق." else "فشلت استعادة النسخة الاحتياطية"
+                    restoreDone = success,
+                    message = if (success) null else "فشلت استعادة النسخة الاحتياطية"
                 )
             }
         }
@@ -63,7 +75,8 @@ class SettingsViewModel @Inject constructor(
 data class SettingsUiState(
     val loading: Boolean = false,
     val message: String? = null,
-    val backupFile: File? = null
+    val backupFile: File? = null,
+    val restoreDone: Boolean = false
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,15 +94,32 @@ fun SettingsScreen(
         uri?.let { viewModel.restoreBackup(it) }
     }
 
-    LaunchedEffect(state.message, state.backupFile) {
+    LaunchedEffect(state.backupFile) {
+        state.backupFile?.let { file ->
+            shareFile(context, file, "application/octet-stream")
+            viewModel.consumeMessage()
+        }
+    }
+    LaunchedEffect(state.message) {
         state.message?.let {
             snackbar.showSnackbar(it)
             viewModel.consumeMessage()
         }
-        state.backupFile?.let { file ->
-            shareReceipt(context, file)
-            viewModel.consumeMessage()
-        }
+    }
+
+    if (state.restoreDone) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("تمت الاستعادة بنجاح") },
+            text = {
+                Text("تم استبدال قاعدة البيانات. يجب إعادة تشغيل التطبيق الآن لتحميل البيانات المستعادة.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    Process.killProcess(Process.myPid())
+                }) { Text("إغلاق التطبيق") }
+            }
+        )
     }
 
     Scaffold(
@@ -105,53 +135,90 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
         if (state.loading) {
-            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.Center
+            ) { CircularProgressIndicator() }
+            return@Scaffold
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            SectionTitle("النسخ الاحتياطي والأمان")
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("نسخة احتياطية من البيانات", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "حفظ نسخة من جميع العملاء والديون والمعاملات ومشاركتها.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(onClick = viewModel::createBackup, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Backup, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("إنشاء نسخة احتياطية")
+                    }
+                }
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text("النسخ الاحتياطي والأمان", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("النسخ الاحتياطي لقاعدة البيانات", style = MaterialTheme.typography.bodyLarge)
-                        Text("حفظ نسخة من جميع العملاء والديون والمعاملات ومشاركتها.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = viewModel::createBackup, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Filled.Backup, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("إنشاء نسخة احتياطية")
-                        }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("استعادة البيانات", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "استعادة البيانات من ملف نسخة احتياطية سابقة (‎.db‎). سيُطلب إغلاق التطبيق بعد الاستعادة.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { restoreLauncher.launch("*/*") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.Restore, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("استعادة من ملف")
                     }
                 }
+            }
 
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("استعادة البيانات", style = MaterialTheme.typography.bodyLarge)
-                        Text("استعادة البيانات من ملف نسخة احتياطية سابقة (.db)", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedButton(onClick = { restoreLauncher.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Filled.Restore, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("استعادة من ملف")
-                        }
-                    }
-                }
+            SectionTitle("حول التطبيق")
 
-                Text("حول التطبيق", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text("مدير الديون الذكي (Smart Debt Manager)", style = MaterialTheme.typography.bodyLarge)
-                        Text("الإصدار 1.0.0", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("مصمم خصيصاً للمجتمع العربي مع دعم العملة العراقية (IQD)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("مدير الديون الذكي", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "الإصدار 1.0.0",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "مصمم للاستخدام العربي مع دعم الدينار العراقي (IQD)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary
+    )
 }

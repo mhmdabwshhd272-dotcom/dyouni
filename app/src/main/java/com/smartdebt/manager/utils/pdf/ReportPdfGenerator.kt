@@ -46,10 +46,18 @@ class ReportPdfGenerator @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     private val arabicRegular: Typeface by lazy {
-        try { Typeface.createFromAsset(context.assets, "fonts/NotoNaskhArabic-Regular.ttf") }
-        catch (e: Exception) { Typeface.DEFAULT }
+        try {
+            Typeface.createFromAsset(context.assets, "fonts/NotoNaskhArabic-Regular.ttf")
+        } catch (e: Exception) {
+            Typeface.DEFAULT
+        }
     }
     private val arabicBold: Typeface by lazy { Typeface.create(arabicRegular, Typeface.BOLD) }
+
+    private val pageWidth = 595
+    private val pageHeight = 842
+    private val margin = 40f
+    private val rowHeight = 22f
 
     fun fileFor(type: ReportType): File {
         val dir = File(context.filesDir, "reports").apply { mkdirs() }
@@ -57,15 +65,31 @@ class ReportPdfGenerator @Inject constructor(
         return File(dir, "report_${type.name}_$ts.pdf")
     }
 
-    fun generate(data: ReportData): File {
-        val target = fileFor(ReportType.ALL_CUSTOMERS)
-        val pageWidth = 595 // A4 width at 72 DPI
-        val pageHeight = 842 // A4 height at 72 DPI
+    fun generate(type: ReportType, data: ReportData): File {
+        val target = fileFor(type)
         val document = PdfDocument()
         try {
-            val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
-            val page = document.startPage(pageInfo)
-            render(page.canvas, data, pageWidth.toFloat(), pageHeight.toFloat())
+            var pageNumber = 1
+            var page = document.startPage(pageInfo(pageNumber))
+            var canvas = page.canvas
+            var y = drawPageHeader(canvas, data, showSummary = true)
+            y = drawTableHeader(canvas, data, y)
+
+            val limit = pageHeight - margin - 22f
+            data.rows.forEachIndexed { index, row ->
+                if (y + rowHeight > limit) {
+                    drawFooter(canvas, pageNumber)
+                    document.finishPage(page)
+                    pageNumber++
+                    page = document.startPage(pageInfo(pageNumber))
+                    canvas = page.canvas
+                    y = drawPageHeader(canvas, data, showSummary = false)
+                    y = drawTableHeader(canvas, data, y)
+                }
+                drawRow(canvas, data, row, index % 2 == 0, y)
+                y += rowHeight
+            }
+            drawFooter(canvas, pageNumber)
             document.finishPage(page)
             target.outputStream().use { document.writeTo(it) }
         } finally {
@@ -74,79 +98,108 @@ class ReportPdfGenerator @Inject constructor(
         return target
     }
 
-    private fun render(canvas: Canvas, data: ReportData, width: Float, height: Float) {
-        val margin = 40f
-        val contentWidth = width - (margin * 2)
+    private fun pageInfo(pageNumber: Int) =
+        PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
+
+    private fun drawPageHeader(canvas: Canvas, data: ReportData, showSummary: Boolean): Float {
+        val contentWidth = pageWidth - margin * 2
         var y = margin
 
-        val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 20f
-            color = Color.BLACK
-            typeface = arabicBold
-        }
-        val subPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 12f
-            color = Color.DARKGRAY
-            typeface = arabicRegular
-        }
-        val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 11f
-            color = Color.BLACK
-            typeface = arabicRegular
-        }
-        val headerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 12f
-            color = Color.WHITE
-            typeface = arabicBold
-        }
+        y += text(canvas, ReceiptService.BUSINESS_NAME, paint(15f, bold = true), contentWidth, margin, y, Layout.Alignment.ALIGN_CENTER) + 6f
+        y += text(canvas, data.title, paint(20f, bold = true), contentWidth, margin, y, Layout.Alignment.ALIGN_CENTER) + 4f
+        y += text(canvas, data.subtitle, paint(11f), contentWidth, margin, y, Layout.Alignment.ALIGN_CENTER) + 12f
 
-        y += drawText(canvas, ReceiptService.BUSINESS_NAME, titlePaint, contentWidth, margin, y, Layout.Alignment.ALIGN_CENTER) + 4f
-        y += drawText(canvas, data.title, titlePaint, contentWidth, margin, y, Layout.Alignment.ALIGN_CENTER) + 4f
-        y += drawText(canvas, data.subtitle, subPaint, contentWidth, margin, y, Layout.Alignment.ALIGN_CENTER) + 12f
-
-        val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; strokeWidth = 1f }
-        canvas.drawLine(margin, y, width - margin, y, linePaint)
+        canvas.drawLine(margin, y, pageWidth - margin, y, linePaint())
         y += 12f
 
-        if (data.summaryLabels.isNotEmpty()) {
-            val sumPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 12f; color = Color.BLACK; typeface = arabicBold }
+        if (showSummary && data.summaryLabels.isNotEmpty()) {
+            val summaryPaint = paint(12f, bold = true)
             data.summaryLabels.forEach { (label, value) ->
-                y += drawText(canvas, "$label: $value", sumPaint, contentWidth, margin, y, Layout.Alignment.ALIGN_NORMAL) + 4f
+                y += text(canvas, "$label: $value", summaryPaint, contentWidth, margin, y, Layout.Alignment.ALIGN_NORMAL) + 4f
             }
-            y += 8f
-            canvas.drawLine(margin, y, width - margin, y, linePaint)
+            y += 6f
+            canvas.drawLine(margin, y, pageWidth - margin, y, linePaint())
             y += 12f
         }
-
-        val colWidth = contentWidth / 4f
-        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.DKGRAY }
-        canvas.drawRect(margin, y, width - margin, y + 24f, bgPaint)
-
-        val headerY = y + 5f
-        for (i in data.headers.indices) {
-            val colX = width - margin - ((i + 1) * colWidth)
-            drawText(canvas, data.headers[i], headerPaint, colWidth - 8f, colX + 4f, headerY, Layout.Alignment.ALIGN_CENTER)
-        }
-        y += 28f
-
-        val rowBgEven = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F5F5F5") }
-        for ((index, row) in data.rows.withIndex()) {
-            if (y > height - 60f) break
-            if (index % 2 == 0) {
-                canvas.drawRect(margin, y - 2f, width - margin, y + 20f, rowBgEven)
-            }
-            val cols = listOf(row.col1, row.col2, row.col3, row.col4)
-            for (i in cols.indices) {
-                val colX = width - margin - ((i + 1) * colWidth)
-                drawText(canvas, cols[i], bodyPaint, colWidth - 8f, colX + 4f, y, Layout.Alignment.ALIGN_CENTER)
-            }
-            y += 22f
-            canvas.drawLine(margin, y - 2f, width - margin, y - 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.LIGHTGRAY; strokeWidth = 0.5f })
-        }
+        return y
     }
 
-    private fun drawText(canvas: Canvas, text: String, paint: TextPaint, width: Float, x: Float, y: Float, align: Layout.Alignment): Float {
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt())
+    private fun drawTableHeader(canvas: Canvas, data: ReportData, startY: Float): Float {
+        val contentWidth = pageWidth - margin * 2
+        canvas.drawRect(
+            margin,
+            startY,
+            pageWidth - margin,
+            startY + 24f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(0, 108, 76) }
+        )
+        val colWidth = contentWidth / 4f
+        val headerPaint = paint(11f, bold = true, color = Color.WHITE)
+        data.headers.take(4).forEachIndexed { i, header ->
+            val colX = pageWidth - margin - ((i + 1) * colWidth)
+            text(canvas, header, headerPaint, colWidth - 8f, colX + 4f, startY + 6f, Layout.Alignment.ALIGN_CENTER)
+        }
+        return startY + 28f
+    }
+
+    private fun drawRow(canvas: Canvas, data: ReportData, row: ReportRow, even: Boolean, y: Float) {
+        val contentWidth = pageWidth - margin * 2
+        val colWidth = contentWidth / 4f
+        if (even) {
+            canvas.drawRect(
+                margin, y - 2f, pageWidth - margin, y + rowHeight - 2f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(245, 245, 245) }
+            )
+        }
+        val bodyPaint = paint(10.5f)
+        val cols = listOf(row.col1, row.col2, row.col3, row.col4)
+        cols.forEachIndexed { i, value ->
+            val colX = pageWidth - margin - ((i + 1) * colWidth)
+            text(canvas, value, bodyPaint, colWidth - 8f, colX + 4f, y, Layout.Alignment.ALIGN_CENTER)
+        }
+        canvas.drawLine(
+            margin, y + rowHeight - 2f, pageWidth - margin, y + rowHeight - 2f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.LTGRAY; strokeWidth = 0.5f }
+        )
+    }
+
+    private fun drawFooter(canvas: Canvas, pageNumber: Int) {
+        val y = pageHeight - margin
+        canvas.drawLine(margin, y - 16f, pageWidth - margin, y - 16f, linePaint())
+        val stamp = SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.ENGLISH).format(Date())
+        text(
+            canvas,
+            "صفحة $pageNumber  •  $stamp",
+            paint(9f, color = Color.GRAY),
+            pageWidth - margin * 2,
+            margin,
+            y - 10f,
+            Layout.Alignment.ALIGN_CENTER
+        )
+    }
+
+    private fun paint(size: Float, bold: Boolean = false, color: Int = Color.BLACK) =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size
+            this.color = color
+            typeface = if (bold) arabicBold else arabicRegular
+        }
+
+    private fun linePaint() = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.DKGRAY
+        strokeWidth = 0.8f
+    }
+
+    private fun text(
+        canvas: Canvas,
+        value: String,
+        paint: TextPaint,
+        width: Float,
+        x: Float,
+        y: Float,
+        align: Layout.Alignment
+    ): Float {
+        val layout = StaticLayout.Builder.obtain(value, 0, value.length, paint, width.toInt())
             .setAlignment(align)
             .setTextDirection(TextDirectionHeuristics.RTL)
             .setIncludePad(false)

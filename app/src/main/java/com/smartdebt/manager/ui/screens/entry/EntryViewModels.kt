@@ -106,8 +106,11 @@ data class TransactionFormState(
 @HiltViewModel
 class TransactionFormViewModel @Inject constructor(
     private val repository: DebtRepository,
-    private val receiptService: ReceiptService
+    private val receiptService: ReceiptService,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    private val preselectedCustomerId: Long = savedStateHandle.get<Long>("customerId") ?: 0L
 
     private val _state = MutableStateFlow(TransactionFormState())
     val state: StateFlow<TransactionFormState> = _state.asStateFlow()
@@ -117,6 +120,9 @@ class TransactionFormViewModel @Inject constructor(
             repository.getAllCustomers().collect { list ->
                 _state.update { it.copy(customers = list) }
             }
+        }
+        if (preselectedCustomerId > 0) {
+            selectCustomer(preselectedCustomerId)
         }
     }
 
@@ -173,6 +179,6 @@ class TransactionFormViewModel @Inject constructor(
         }
     }
 
-    fun consumeSaved() = _state.update { it.copy(savedReceiptNumber = null) }
+    fun consumeSaved() = _state.update { it.copy(savedTransactionId = null) }
     fun dismissOverpayment() = _state.update { it.copy(needsOverpaymentConfirm = false) }
 }
