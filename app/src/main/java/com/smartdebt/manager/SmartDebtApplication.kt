@@ -1,6 +1,7 @@
 package com.smartdebt.manager
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -24,6 +25,11 @@ class SmartDebtApplication : Application(), Configuration.Provider {
             .setWorkerFactory(workerFactory)
             .setMinimumLoggingLevel(Log.INFO)
             .build()
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        CrashLogger.install(base)
+    }
 
     override fun onCreate() {
         super.onCreate()
