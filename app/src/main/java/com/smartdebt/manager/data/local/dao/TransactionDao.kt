@@ -15,7 +15,7 @@ interface TransactionDao {
     suspend fun getTransactionById(transactionId: Long): TransactionEntity?
 
     @Query("SELECT * FROM transactions ORDER BY transactionDate DESC LIMIT :limit")
-    fun getRecentTransactions(limit: Int = 20): Flow<List<TransactionEntity>>
+    fun getRecentTransactions(limit: Int): Flow<List<TransactionEntity>>
 
     @Query("""
         SELECT * FROM transactions
@@ -75,7 +75,7 @@ interface TransactionDao {
         AND transactionType = 'DEBT' AND isReversed = 0
         ORDER BY dueDate ASC
     """)
-    fun getOverdueDebts(currentDate: Long = System.currentTimeMillis()): Flow<List<TransactionEntity>>
+    fun getOverdueDebts(currentDate: Long): Flow<List<TransactionEntity>>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertTransaction(transaction: TransactionEntity): Long

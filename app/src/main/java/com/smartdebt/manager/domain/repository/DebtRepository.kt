@@ -44,4 +44,5 @@ interface DebtRepository {
     fun getTotalCustomersCount(): Flow<Int>
     fun getCustomersWithDebtsCount(): Flow<Int>
     fun getOverdueDebts(): Flow<List<Transaction>>
+    fun getTransactionsInRange(start: Long, end: Long): Flow<List<Transaction>>
 }

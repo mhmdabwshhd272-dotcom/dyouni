@@ -28,6 +28,7 @@ sealed class Screen(val route: String, val titleResId: Int, val icon: androidx.c
     object Dashboard : Screen("dashboard", R.string.nav_dashboard, Icons.Filled.Dashboard)
     object Customers : Screen("customers", R.string.nav_customers, Icons.Filled.People)
     object Reports : Screen("reports", R.string.nav_reports, Icons.Filled.Assessment)
+    object Settings : Screen("settings", R.string.nav_settings, Icons.Filled.Settings)
 }
 
 private const val ROUTE_CUSTOMER_FORM = "customer_form?customerId={customerId}"
@@ -38,7 +39,7 @@ private const val ROUTE_PAYMENT_FORM = "payment_form"
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-    val tabs = listOf(Screen.Dashboard, Screen.Customers, Screen.Reports)
+    val tabs = listOf(Screen.Dashboard, Screen.Customers, Screen.Reports, Screen.Settings)
     val backStack by navController.currentBackStackEntryAsState()
     val showBottomBar = tabs.any { t -> backStack?.destination?.hierarchy?.any { it.route == t.route } == true }
 
@@ -84,6 +85,9 @@ fun AppNavigation() {
             }
             composable(Screen.Reports.route) {
                 ReportsScreen()
+            }
+            composable(Screen.Settings.route) {
+                com.smartdebt.manager.ui.screens.settings.SettingsScreen()
             }
             composable(
                 "customer_form?customerId={customerId}",

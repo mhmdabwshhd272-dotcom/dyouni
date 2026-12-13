@@ -129,7 +129,10 @@ class DebtRepositoryImpl @Inject constructor(
     override fun getCustomersWithDebtsCount(): Flow<Int> = customerDao.getCustomersWithDebtsCount()
 
     override fun getOverdueDebts(): Flow<List<Transaction>> =
-        transactionDao.getOverdueDebts().map { list -> list.map { it.toTransaction() } }
+        transactionDao.getOverdueDebts(System.currentTimeMillis()).map { list -> list.map { it.toTransaction() } }
+
+    override fun getTransactionsInRange(start: Long, end: Long): Flow<List<Transaction>> =
+        transactionDao.getTransactionsByDateRange(start, end).map { list -> list.map { it.toTransaction() } }
 
     private suspend fun nextReceiptNumber(): String {
         val last = transactionDao.getLastReceiptNumber() ?: 0
