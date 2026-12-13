@@ -89,7 +89,7 @@ enum class TransactionKind { DEBT, PAYMENT }
 fun TransactionFormScreen(
     kind: TransactionKind,
     onBack: () -> Unit,
-    onSaved: (receiptNumber: String) -> Unit,
+    onSaved: (transactionId: Long) -> Unit,
     viewModel: TransactionFormViewModel = hiltViewModel()
 ) {
     val s by viewModel.state.collectAsState()
@@ -97,8 +97,8 @@ fun TransactionFormScreen(
     val isPayment = kind == TransactionKind.PAYMENT
     val title = if (isPayment) "تسجيل دفعة" else "إضافة دين"
 
-    LaunchedEffect(s.savedReceiptNumber) {
-        s.savedReceiptNumber?.let {
+    LaunchedEffect(s.savedTransactionId) {
+        s.savedTransactionId?.let {
             viewModel.consumeSaved()
             onSaved(it)
         }

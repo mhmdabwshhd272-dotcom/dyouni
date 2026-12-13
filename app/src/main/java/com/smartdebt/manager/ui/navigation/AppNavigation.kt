@@ -21,6 +21,7 @@ import com.smartdebt.manager.ui.screens.dashboard.DashboardScreen
 import com.smartdebt.manager.ui.screens.entry.CustomerFormScreen
 import com.smartdebt.manager.ui.screens.entry.TransactionFormScreen
 import com.smartdebt.manager.ui.screens.entry.TransactionKind
+import com.smartdebt.manager.ui.screens.receipt.ReceiptScreen
 import com.smartdebt.manager.ui.screens.reports.ReportsScreen
 
 sealed class Screen(val route: String, val titleResId: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
@@ -97,15 +98,21 @@ fun AppNavigation() {
                 TransactionFormScreen(
                     kind = TransactionKind.DEBT,
                     onBack = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack() }
+                    onSaved = { id -> navController.popBackStack(); navController.navigate("receipt/$id") }
                 )
             }
             composable(ROUTE_PAYMENT_FORM) {
                 TransactionFormScreen(
                     kind = TransactionKind.PAYMENT,
                     onBack = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack() }
+                    onSaved = { id -> navController.popBackStack(); navController.navigate("receipt/$id") }
                 )
+            }
+            composable(
+                "receipt/{transactionId}",
+                arguments = listOf(navArgument("transactionId") { type = NavType.LongType })
+            ) {
+                ReceiptScreen(onBack = { navController.popBackStack() })
             }
         }
     }

@@ -59,6 +59,9 @@ class DebtRepositoryImpl @Inject constructor(
     override fun getRecentTransactions(limit: Int): Flow<List<Transaction>> =
         transactionDao.getRecentTransactions(limit).map { list -> list.map { it.toTransaction() } }
 
+    override suspend fun getTransaction(transactionId: Long): Transaction? =
+        transactionDao.getTransactionById(transactionId)?.toTransaction()
+
     override suspend fun addDebt(
         customerId: Long,
         amount: Long,

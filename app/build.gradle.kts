@@ -99,15 +99,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
 
-    // PDF Generation - iText
-    implementation("com.itextpdf:itext7-core:7.2.5")
-    implementation("com.itextpdf:layout:7.2.5")
-    implementation("com.itextpdf:kernel:7.2.5")
-    implementation("com.itextpdf:io:7.2.5")
-
-    // Apache POI for Excel export
-    implementation("org.apache.poi:poi:5.2.5")
-    implementation("org.apache.poi:poi-ooxml:5.2.5")
+    // QR code for receipt verification (PDF rendering uses android.graphics.pdf)
+    implementation("com.google.zxing:core:3.5.3")
 
     // Date and Time
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.5.0")
@@ -120,9 +113,6 @@ dependencies {
 
     // Work Manager for background tasks
     implementation("androidx.work:work-runtime-ktx:2.9.0")
-
-    // Charts
-    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
 
     // Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.2")

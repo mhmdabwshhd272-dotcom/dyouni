@@ -7,6 +7,7 @@ import com.smartdebt.manager.data.local.entities.PaymentMethod
 import com.smartdebt.manager.domain.model.Customer
 import com.smartdebt.manager.domain.repository.DebtRepository
 import com.smartdebt.manager.data.repository.OverpaymentException
+import com.smartdebt.manager.utils.pdf.ReceiptService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -98,13 +99,14 @@ data class TransactionFormState(
     val amountError: Boolean = false,
     val customerError: Boolean = false,
     val isSaving: Boolean = false,
-    val savedReceiptNumber: String? = null,
+    val savedTransactionId: Long? = null,
     val error: String? = null
 )
 
 @HiltViewModel
 class TransactionFormViewModel @Inject constructor(
-    private val repository: DebtRepository
+    private val repository: DebtRepository,
+    private val receiptService: ReceiptService
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TransactionFormState())
@@ -157,8 +159,9 @@ class TransactionFormViewModel @Inject constructor(
                 repository.addDebt(customerId, amount, s.description, s.dueDate)
             }
             result.onSuccess { tx ->
+                runCatching { receiptService.generateAll(tx.id) }
                 _state.update {
-                    it.copy(isSaving = false, savedReceiptNumber = tx.receiptNumber, amount = "", description = "")
+                    it.copy(isSaving = false, savedTransactionId = tx.id, amount = "", description = "")
                 }
             }.onFailure { e ->
                 if (e is OverpaymentException) {

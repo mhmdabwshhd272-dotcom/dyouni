@@ -21,6 +21,7 @@ interface DebtRepository {
     // Transaction operations
     fun getCustomerTransactions(customerId: Long): Flow<List<Transaction>>
     fun getRecentTransactions(limit: Int = 20): Flow<List<Transaction>>
+    suspend fun getTransaction(transactionId: Long): Transaction?
     suspend fun addDebt(
         customerId: Long,
         amount: Long,
