@@ -48,6 +48,20 @@ class ReceiptPdfGenerator @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
 
+    private val arabicRegular: Typeface by lazy {
+        loadFont("fonts/NotoNaskhArabic-Regular.ttf")
+    }
+
+    private val arabicBold: Typeface by lazy {
+        Typeface.create(arabicRegular, Typeface.BOLD)
+    }
+
+    private fun loadFont(asset: String): Typeface = try {
+        Typeface.createFromAsset(context.assets, asset)
+    } catch (e: Exception) {
+        Typeface.DEFAULT
+    }
+
     fun fileFor(receiptNumber: String, format: ReceiptFormat): File {
         val dir = File(context.filesDir, "receipts").apply { mkdirs() }
         return File(dir, "${receiptNumber}_${format.suffix}.pdf")
@@ -159,7 +173,7 @@ class ReceiptPdfGenerator @Inject constructor(
     private fun textPaint(size: Float, bold: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size
         color = Color.BLACK
-        typeface = if (bold) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.DEFAULT
+        typeface = if (bold) arabicBold else arabicRegular
     }
 
     private fun qrBitmap(payload: String, size: Int): Bitmap {
