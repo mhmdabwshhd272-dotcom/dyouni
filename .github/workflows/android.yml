@@ -33,12 +33,12 @@ jobs:
         run: ./gradlew testDebugUnitTest --stacktrace
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleRelease --stacktrace
 
-      - name: Upload debug APK
+      - name: Upload Release APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: smart-debt-manager-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: smart-debt-manager-release-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
