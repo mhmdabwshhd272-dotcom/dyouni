@@ -337,7 +337,7 @@ fun SettingsScreen(
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("مدير الديون الذكي", style = MaterialTheme.typography.bodyLarge)
+                    Text("ديوني", style = MaterialTheme.typography.bodyLarge)
                     Text(
                         "الإصدار 1.0.0",
                         style = MaterialTheme.typography.bodyMedium,
