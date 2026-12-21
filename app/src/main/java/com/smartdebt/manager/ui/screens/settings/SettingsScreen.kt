@@ -219,30 +219,21 @@ fun SettingsScreen(
                 val ctx = LocalContext.current
                 val prefs = remember { ctx.getSharedPreferences("settings", 0) }
                 var selectedLang by remember { mutableStateOf(prefs.getString("app_lang", "ar") ?: "ar") }
+                var showLangDialog by remember { mutableStateOf(false) }
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "اختر لغة التطبيق",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf("ar" to "عربي", "en" to "English", "ku" to "کوردی", "fa" to "فارسی").forEach { (code, label) ->
-                            Button(
-                                onClick = {
-                                    selectedLang = code
-                                    prefs.edit().putString("app_lang", code).apply()
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = if (selectedLang == code) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary) else ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
-                            ) {
-                                Text(label, maxLines = 1)
-                            }
-                        }
+                        text = "اختر لغة التطبيق
+                    }
+                    Row(
+    modifier = Modifier.fillMaxWidth().clickable { showLangDialog = true }.padding(vertical = 4.dp),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Text(text = when (selectedLang) { "en" -> "English" "ku" -> "كوردي" "fa" -> "فارسي" else -> "عربي" })
+    Text(text = "›", style = MaterialTheme.typography.headlineMedium)
                     }
                     Text(
                         text = "سيتم تطبيق اللغة بعد إعادة تشغيل التطبيق",
@@ -250,8 +241,30 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+   
+                        if (showLangDialog) {
+    AlertDialog(
+        onDismissRequest = { showLangDialog = false },
+        title = { Text("اختر لغة التطبيق") },
+        text = {
+            Column {
+                listOf("ar" to "عربي", "en" to "English", "ku" to "كوردي", "fa" to "فارسي").forEach { (code, label) ->
+                    TextButton(onClick = {
+                        selectedLang = code
+                        prefs.edit().putString("app_lang", code).apply()
+                        showLangDialog = false
+                    }) {
+                        Text(if (selectedLang == code) "✓ $label" else label)
+                    }
+                }
             }
-
+        },
+        confirmButton = {
+            TextButton(onClick = { showLangDialog = false }) { Text("إلغاء") }
+        }
+    )
+                        }}
+        
         SectionTitle("قفل التطبيق والأمان")
 
             Card(modifier = Modifier.fillMaxWidth()) {
