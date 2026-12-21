@@ -225,7 +225,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "اختر لغة التطبيق
+                        text = "Language"
                     ) 
                     Row(
     modifier = Modifier.fillMaxWidth().clickable { showLangDialog = true }.padding(vertical = 4.dp),
