@@ -231,8 +231,12 @@ fun SettingsScreen(
     modifier = Modifier.fillMaxWidth().clickable { showLangDialog = true }.padding(vertical = 4.dp),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically
-) {
-    Text(text = when (selectedLang) { "en" -> "English" "ku" -> "كوردي" "fa" -> "فارسي" else -> "عربي" })
+) {Text(text = when (selectedLang) {
+    "en" -> "English"
+    "ku" -> "كوردي"
+    "fa" -> "فارسي"
+    else -> "عربي"
+})
     Text(text = "›", style = MaterialTheme.typography.headlineMedium)
                     }
                     Text(
