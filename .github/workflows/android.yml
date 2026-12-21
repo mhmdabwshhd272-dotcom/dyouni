@@ -39,6 +39,6 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: smart-debt-manager-release-apk
+          name: dyouni-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
