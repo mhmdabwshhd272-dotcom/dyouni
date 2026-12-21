@@ -227,9 +227,9 @@ fun SettingsScreen(
                         text = "اختر لغة التطبيق",
                         style = MaterialTheme.typography.bodyLarge
                     )
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf("ar" to "عربي", "en" to "English", "ku" to "کوردی", "fa" to "فارسی").forEach { (code, label) ->
                             Button(
@@ -237,7 +237,7 @@ fun SettingsScreen(
                                     selectedLang = code
                                     prefs.edit().putString("app_lang", code).apply()
                                 },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.fillMaxWidth(),
                                 colors = if (selectedLang == code) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary) else ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
                             ) {
                                 Text(label, maxLines = 1)
