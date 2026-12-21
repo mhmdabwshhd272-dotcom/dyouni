@@ -131,6 +131,11 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var dialog by remember { mutableStateOf<PinDialog?>(null) }
+    var showPrivacy by remember { mutableStateOf(false) }
+if (showPrivacy) {
+    PrivacyPolicyScreen(onBack = { showPrivacy = false })
+    return
+}
 
     val biometricAvailable = remember {
         BiometricManager.from(context).canAuthenticate(
@@ -407,6 +412,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            OutlinedButton(onClick = { showPrivacy = true }, modifier = Modifier.fillMaxWidth()) { Text("سياسة الخصوصية") }
         }
     }
 }
