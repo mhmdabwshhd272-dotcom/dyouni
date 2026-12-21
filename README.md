@@ -1,4 +1,4 @@
-# Smart Debt Manager - تطبيق إدارة الديون الذكي
+#  - ديوني _تطبيق لأدارة الديون 
 
 [![Android CI](https://github.com/rasoulalfaraj/smart-debt-manager/actions/workflows/android.yml/badge.svg)](https://github.com/rasoulalfaraj/smart-debt-manager/actions/workflows/android.yml)
 
